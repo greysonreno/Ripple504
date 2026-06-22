@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Rep Annual Totals</h1>
+  <p>Running fiscal-year sales held in the calculator's memory, and the commission tier each rep has currently unlocked.</p>
+</div>
+
+<div class="card">
+  <h2 id="fyTitle">Fiscal Year</h2>
+  <p class="hint">These totals update every time you <strong>commit</strong> a batch on the Calculate page. They drive the tier (and therefore the commission rate) applied to future sales.</p>
+  <div class="table-wrap">
+    <table id="repTable">
+      <thead><tr>
+        <th>Rank</th><th>Sales Rep</th><th class="num">Annual Sales</th>
+        <th>Current Tier</th><th>Next Tier</th><th class="num">Sales to Next Tier</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <button id="btnReset" class="btn btn-danger btn-sm">Reset this fiscal year's totals…</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let CURRENT_FY = null;
+
+async function load() {
+  const data = await api('/api/reps');
+  CURRENT_FY = data.fiscal_year;
+  document.getElementById('fyTitle').textContent = 'Fiscal Year · ' + data.fiscal_year;
+  const tb = document.querySelector('#repTable tbody');
+  tb.innerHTML = '';
+  if (!data.reps.length) {
+    tb.appendChild(el('tr', {}, el('td', { colspan: 6, class: 'empty' },
+      'No sales recorded yet for this fiscal year. Commit a batch on the Calculate page to get started.')));
+    return;
+  }
+  data.reps.forEach((r, i) => {
+    const toNext = r.next_at != null ? Math.max(0, r.next_at - r.total) : null;
+    tb.appendChild(el('tr', {},
+      el('td', {}, '#' + (i + 1)),
+      el('td', {}, r.rep),
+      el('td', { class: 'num' }, fmtMoney(r.total)),
+      el('td', {}, el('span', { class: 'pill pill-tier' }, r.tier)),
+      el('td', { class: 'muted' }, r.next_tier || '— top tier —'),
+      el('td', { class: 'num' }, toNext != null ? fmtMoney(toNext) : '—'),
+    ));
+  });
+}
+
+document.getElementById('btnReset').addEventListener('click', async () => {
+  if (!CURRENT_FY) return;
+  if (!confirm(`Reset all running totals for ${CURRENT_FY}? This clears the sales memory for that fiscal year and cannot be undone.`)) return;
+  await apiJSON('/api/reps/reset', 'POST', { fiscal_year: CURRENT_FY });
+  toast('Totals reset for ' + CURRENT_FY, 'ok');
+  load();
+});
+
+load();
+</script>
+{% endblock %}

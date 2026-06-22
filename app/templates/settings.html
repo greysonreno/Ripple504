@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Settings</h1>
+  <p>Manage products, commission tiers, per-product rates, and your fiscal year. Changes apply to the next calculation.</p>
+</div>
+
+<div class="card">
+  <h2>Company &amp; Fiscal Year</h2>
+  <p class="hint">The running annual total resets at the start of each fiscal year.</p>
+  <div class="grid-2">
+    <label class="field"><span>Company name (shown on reports)</span>
+      <input type="text" id="companyName"></label>
+    <label class="field"><span>Fiscal year starts in</span>
+      <select id="fiscalMonth"></select></label>
+  </div>
+  <label class="field"><span>Tier basis — when a sale crosses a benchmark</span>
+    <select id="tierBasis">
+      <option value="exclusive">Conservative — higher rate applies to sales AFTER the benchmark is reached</option>
+      <option value="inclusive">Generous — the sale that crosses the benchmark earns the higher rate</option>
+    </select></label>
+  <div class="actions">
+    <button id="btnSaveSettings" class="btn btn-primary">Save settings</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Commission Tiers</h2>
+  <p class="hint">Define the annual sales benchmarks. A rep earns a product's tier rate once their fiscal-year sales reach the threshold. The first tier should start at $0.</p>
+  <div class="table-wrap">
+    <table id="tierTable">
+      <thead><tr><th>Tier name</th><th class="num">Reaches this tier at (annual $)</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <button id="btnAddTier" class="btn btn-ghost btn-sm">+ Add tier</button>
+    <button id="btnSaveTiers" class="btn btn-primary">Save tiers</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Products &amp; Commission Rates</h2>
+  <p class="hint">Each product's commission percentage at every tier. Add a product below; rates default to 0% until you set them. Click a rate to edit it (press Enter or tab out to save).</p>
+  <div class="table-wrap">
+    <table id="rateTable">
+      <thead><tr id="rateHead"></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row-add">
+    <label class="field"><span>SKU</span><input type="text" id="newSku" placeholder="HCM-CORE"></label>
+    <label class="field"><span>Product name</span><input type="text" id="newName" placeholder="HCM Core Platform"></label>
+    <button id="btnAddProduct" class="btn btn-primary">+ Add product</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let CONFIG = { products: [], tiers: [], rates: {} };
+
+async function loadAll() {
+  const s = await api('/api/settings');
+  document.getElementById('companyName').value = s.company_name;
+  document.getElementById('tierBasis').value = s.tier_basis;
+  const sel = document.getElementById('fiscalMonth');
+  sel.innerHTML = '';
+  s.months.forEach((m, i) => sel.appendChild(el('option', { value: i + 1 }, m)));
+  sel.value = s.fiscal_start_month;
+
+  CONFIG = await api('/api/config');
+  renderTiers();
+  renderRates();
+}
+
+// ---- settings ----
+document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+  await apiJSON('/api/settings', 'POST', {
+    company_name: document.getElementById('companyName').value,
+    fiscal_start_month: parseInt(document.getElementById('fiscalMonth').value, 10),
+    tier_basis: document.getElementById('tierBasis').value,
+  });
+  toast('Settings saved.', 'ok');
+});
+
+// ---- tiers ----
+function renderTiers() {
+  const tb = document.querySelector('#tierTable tbody');
+  tb.innerHTML = '';
+  CONFIG.tiers.forEach((t, i) => {
+    tb.appendChild(el('tr', {},
+      el('td', {}, el('input', { type: 'text', value: t.name, 'data-tname': i })),
+      el('td', { class: 'num' }, el('input', { type: 'number', min: '0', step: '1000', value: t.min_annual_sales, 'data-tmin': i })),
+      el('td', {}, el('button', { class: 'icon-btn', title: 'Remove', onclick: () => { CONFIG.tiers.splice(i, 1); renderTiers(); } }, '✕')),
+    ));
+  });
+}
+document.getElementById('btnAddTier').addEventListener('click', () => {
+  CONFIG.tiers.push({ id: null, name: 'New tier', min_annual_sales: 0 });
+  renderTiers();
+});
+document.getElementById('btnSaveTiers').addEventListener('click', async () => {
+  const names = document.querySelectorAll('[data-tname]');
+  const mins = document.querySelectorAll('[data-tmin]');
+  const tiers = [];
+  names.forEach((n, i) => tiers.push({ name: n.value, min_annual_sales: mins[i].value || 0 }));
+  await apiJSON('/api/tiers', 'POST', { tiers });
+  toast('Tiers saved.', 'ok');
+  CONFIG = await api('/api/config');
+  renderRates();
+});
+
+// ---- products & rate matrix ----
+function renderRates() {
+  const head = document.getElementById('rateHead');
+  head.innerHTML = '';
+  head.appendChild(el('th', {}, 'Product'));
+  head.appendChild(el('th', {}, 'SKU'));
+  CONFIG.tiers.forEach((t) => head.appendChild(el('th', { class: 'num' }, t.name)));
+  head.appendChild(el('th', {}, ''));
+
+  const tb = document.querySelector('#rateTable tbody');
+  tb.innerHTML = '';
+  if (!CONFIG.products.length) {
+    tb.appendChild(el('tr', {}, el('td', { colspan: CONFIG.tiers.length + 3, class: 'empty' },
+      'No products yet — add your first product below.')));
+    return;
+  }
+  CONFIG.products.forEach((p) => {
+    const tr = el('tr', {},
+      el('td', {}, p.name),
+      el('td', { class: 'muted' }, p.sku),
+    );
+    CONFIG.tiers.forEach((t) => {
+      const pct = (CONFIG.rates[p.id] && CONFIG.rates[p.id][t.id]) || 0;
+      const inp = el('input', { type: 'number', min: '0', step: '0.25', value: pct, class: 'num', style: 'width:90px' });
+      inp.addEventListener('change', async () => {
+        await apiJSON('/api/rates', 'POST', { product_id: p.id, tier_id: t.id, percent: inp.value || 0 });
+        toast(`${p.sku} · ${t.name} → ${inp.value}%`, 'ok');
+      });
+      tr.appendChild(el('td', { class: 'num' }, inp));
+    });
+    tr.appendChild(el('td', {}, el('button', {
+      class: 'icon-btn', title: 'Delete product',
+      onclick: async () => {
+        if (!confirm(`Delete ${p.name}?`)) return;
+        await api('/api/products/' + p.id, { method: 'DELETE' });
+        CONFIG = await api('/api/config'); renderRates();
+        toast('Product deleted.', 'ok');
+      },
+    }, '🗑'));
+    tb.appendChild(tr);
+  });
+}
+
+document.getElementById('btnAddProduct').addEventListener('click', async () => {
+  const sku = document.getElementById('newSku').value.trim();
+  const name = document.getElementById('newName').value.trim();
+  if (!sku || !name) { toast('Enter both a SKU and a name.', 'err'); return; }
+  await apiJSON('/api/products', 'POST', { sku, name });
+  document.getElementById('newSku').value = '';
+  document.getElementById('newName').value = '';
+  CONFIG = await api('/api/config');
+  renderRates();
+  toast('Product added.', 'ok');
+});
+
+loadAll();
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ company_name }} Commission Calculator{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" class="brand-logo">
+      <div class="brand-text">
+        <span class="brand-name">{{ company_name }}</span>
+        <span class="brand-sub">Commission Calculator</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="/" class="nav-link" data-route="/">Calculate</a>
+      <a href="/reps" class="nav-link" data-route="/reps">Rep Totals</a>
+      <a href="/products" class="nav-link" data-route="/products">Settings</a>
+    </nav>
+  </header>
+
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>{{ app_name }} v{{ version }}</span>
+    <span>Runs entirely offline · &copy; {{ year }} {{ company_name }}</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
