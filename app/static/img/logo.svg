@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Crescent HR">
+  <defs>
+    <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E9C97A"/>
+      <stop offset="1" stop-color="#C9A24B"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="22" fill="#0B2A4A"/>
+  <!-- Crescent formed by subtracting an offset circle -->
+  <path d="M30 8a17 17 0 1 0 0 32 14 14 0 1 1 0-32z" fill="url(#cg)"/>
+</svg>

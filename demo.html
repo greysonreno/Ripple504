@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crescent HR Commission Calculator — Demo Preview</title>
+<style>
+/* Crescent HR Commission Calculator — brand stylesheet.
+   Palette: deep navy primary, crescent gold accent, clean neutral surfaces.
+   Swap these tokens to match exact brand guidelines. */
+:root {
+  --navy: #0B2A4A;
+  --navy-700: #123a63;
+  --navy-500: #1C4E80;
+  --gold: #C9A24B;
+  --gold-light: #E9C97A;
+  --ink: #1b2733;
+  --muted: #6b7a8d;
+  --line: #dce3ec;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --zebra: #f4f6fa;
+  --ok: #1f8a52;
+  --warn: #b4690e;
+  --danger: #c0392b;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(11, 42, 74, .08), 0 8px 24px rgba(11, 42, 74, .06);
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Top bar ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  height: 64px;
+  background: linear-gradient(100deg, var(--navy) 0%, var(--navy-500) 100%);
+  color: #fff;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 38px; height: 38px; display: block; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-name { font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+.brand-sub { font-size: 12px; color: var(--gold-light); letter-spacing: .4px; text-transform: uppercase; }
+.nav { display: flex; gap: 4px; }
+.nav-link {
+  color: #cdd9e6;
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .15s, color .15s;
+}
+.nav-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+.nav-link.active { background: var(--gold); color: var(--navy); }
+
+/* ---- Layout ---- */
+.content { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px; }
+.page-head { margin-bottom: 20px; }
+.page-head h1 { margin: 0 0 4px; font-size: 24px; color: var(--navy); }
+.page-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  margin-bottom: 20px;
+}
+.card h2 { margin: 0 0 4px; font-size: 17px; color: var(--navy); }
+.card .hint { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ---- Dropzone ---- */
+.dropzone {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  background: var(--zebra);
+}
+.dropzone:hover, .dropzone.drag { border-color: var(--gold); background: #fffaef; }
+.dropzone .dz-icon { font-size: 34px; }
+.dropzone .dz-main { font-weight: 600; color: var(--navy); margin-top: 6px; }
+.dropzone .dz-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.filechip {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #eef3f9; color: var(--navy); border: 1px solid var(--line);
+  padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-top: 12px;
+}
+
+/* ---- Buttons & controls ---- */
+.btn {
+  appearance: none; border: 1px solid transparent; cursor: pointer;
+  font: inherit; font-weight: 600; font-size: 14px;
+  padding: 10px 18px; border-radius: 8px; transition: filter .15s, background .15s;
+}
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-primary:hover { filter: brightness(1.12); }
+.btn-gold { background: var(--gold); color: var(--navy); }
+.btn-gold:hover { filter: brightness(1.05); }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--navy); }
+.btn-ghost:hover { background: var(--zebra); }
+.btn-danger { background: #fff; border-color: #e6c3bd; color: var(--danger); }
+.btn-danger:hover { background: #fdecea; }
+.btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+
+label.field { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 14px; }
+label.field span { display: block; margin-bottom: 6px; }
+input[type=text], input[type=number], select {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+  font: inherit; color: var(--ink); background: #fff;
+}
+input:focus, select:focus { outline: 2px solid var(--gold-light); border-color: var(--gold); }
+.toggle { display: flex; gap: 10px; align-items: center; }
+
+/* ---- Tables ---- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  background: var(--navy-500); color: #fff; text-align: left; font-weight: 600;
+  padding: 11px 14px; white-space: nowrap; position: sticky; top: 0;
+}
+tbody td { padding: 10px 14px; border-top: 1px solid var(--line); }
+tbody tr:nth-child(even) { background: var(--zebra); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tfoot td { font-weight: 700; background: #eef3f9; border-top: 2px solid var(--navy-500); }
+.muted { color: var(--muted); }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill-tier { background: #fff4dd; color: #8a6310; border: 1px solid #efdcad; }
+.pill-warn { background: #fdf0e1; color: var(--warn); }
+
+/* ---- Stats / banners ---- */
+.stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.stat { flex: 1; min-width: 160px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.stat .label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.stat .value { font-size: 26px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+.stat.gold { border-top: 3px solid var(--gold); }
+
+.banner { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
+.banner-warn { background: #fdf6e8; border: 1px solid #efdcad; color: #7a5a14; }
+.banner-info { background: #eaf2fb; border: 1px solid #cfe0f5; color: var(--navy-500); }
+.banner ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ---- Toast ---- */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 999px;
+  box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  font-size: 14px; font-weight: 600; z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.err { background: var(--danger); }
+.toast.ok { background: var(--ok); }
+
+/* ---- Footer ---- */
+.footer {
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 16px 28px; color: var(--muted); font-size: 12px;
+  border-top: 1px solid var(--line); background: var(--surface);
+}
+
+.empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+.row-add { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.row-add .field { flex: 1; min-width: 140px; margin-bottom: 0; }
+.icon-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; padding: 4px 8px; border-radius: 6px; }
+.icon-btn:hover { background: var(--zebra); color: var(--danger); }
+/* demo-only helpers */
+.demo-banner{background:#fff4dd;border-bottom:1px solid #efdcad;color:#7a5a14;
+  text-align:center;font-size:13px;padding:8px 16px;font-weight:600;}
+.section{display:none;} .section.active{display:block;}
+.brand-logo svg{width:38px;height:38px;display:block;}
+</style>
+</head>
+<body>
+<div class="demo-banner">★ DEMO PREVIEW — sample data, runs in your browser with nothing installed. The real app adds CSV upload, saving, and Excel export.</div>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Crescent HR">
+  <defs>
+    <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E9C97A"/>
+      <stop offset="1" stop-color="#C9A24B"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="22" fill="#0B2A4A"/>
+  <!-- Crescent formed by subtracting an offset circle -->
+  <path d="M30 8a17 17 0 1 0 0 32 14 14 0 1 1 0-32z" fill="url(#cg)"/>
+</svg></span>
+    <div class="brand-text">
+      <span class="brand-name">Crescent HR</span>
+      <span class="brand-sub">Commission Calculator</span>
+    </div>
+  </div>
+  <nav class="nav">
+    <a class="nav-link active" data-sec="calc" href="#">Calculate</a>
+    <a class="nav-link" data-sec="reps" href="#">Rep Totals</a>
+    <a class="nav-link" data-sec="settings" href="#">Settings</a>
+  </nav>
+</header>
+<main class="content">
+
+  <!-- CALCULATE -->
+  <section class="section active" id="calc">
+    <div class="page-head"><h1>Calculate Commissions</h1>
+      <p>Upload a batch of invoices (CSV). Preview the commissions owed, then commit to update each rep's running annual total.</p></div>
+    <div class="card">
+      <h2>1 · Upload invoices</h2>
+      <p class="hint">In the real app you drop a CSV here. For this demo, click the button to load a sample batch of 8 invoices.</p>
+      <div class="dropzone" id="dz">
+        <div class="dz-icon">📄</div>
+        <div class="dz-main">Drop a CSV file here, or click to browse</div>
+        <div class="dz-sub">Processed locally, never uploaded anywhere</div>
+      </div>
+      <div id="chip"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="btnCalc">▶ Load sample invoices &amp; calculate</button>
+        <span class="btn btn-gold" id="dl" style="display:none;cursor:default">⬇ Download Excel Report (real app)</span>
+      </div>
+    </div>
+    <div id="results" style="display:none">
+      <div class="stats">
+        <div class="stat"><div class="label">Fiscal Year</div><div class="value" id="sFY">—</div></div>
+        <div class="stat"><div class="label">Invoice Lines</div><div class="value" id="sLines">0</div></div>
+        <div class="stat"><div class="label">Total Sales</div><div class="value" id="sSales">$0</div></div>
+        <div class="stat gold"><div class="label">Commission Owed</div><div class="value" id="sComm">$0</div></div>
+      </div>
+      <div class="card">
+        <h2>Commission breakdown</h2>
+        <p class="hint">Notice how the tier (and rate) rises mid-batch as a rep crosses an annual sales benchmark.</p>
+        <div class="table-wrap"><table><thead><tr>
+          <th>Date</th><th>Invoice</th><th>Rep</th><th>Product</th><th class="num">Amount</th>
+          <th>Tier</th><th class="num">Rate</th><th class="num">Commission</th></tr></thead>
+          <tbody id="rowsBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPS -->
+  <section class="section" id="reps">
+    <div class="page-head"><h1>Rep Annual Totals</h1>
+      <p>Running fiscal-year sales held in the calculator's memory, and the tier each rep has currently unlocked.</p></div>
+    <div class="card">
+      <h2 id="repFY">Fiscal Year</h2>
+      <p class="hint">These update every time you <strong>commit</strong> a batch, and drive the commission rate applied to future sales.</p>
+      <div class="table-wrap"><table><thead><tr>
+        <th>Rank</th><th>Sales Rep</th><th class="num">Annual Sales</th><th>Current Tier</th>
+        <th>Next Tier</th><th class="num">Sales to Next Tier</th></tr></thead>
+        <tbody id="repBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="section" id="settings">
+    <div class="page-head"><h1>Settings</h1>
+      <p>Everything is editable in the real app — no coding needed. Shown here read-only for the demo.</p></div>
+    <div class="card">
+      <h2>Commission Tiers</h2>
+      <p class="hint">Annual sales benchmarks. A rep earns a product's tier rate once their fiscal-year sales reach the threshold.</p>
+      <div class="table-wrap"><table><thead><tr><th>Tier name</th><th class="num">Reaches this tier at (annual $)</th></tr></thead>
+        <tbody id="tierBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Products &amp; Commission Rates</h2>
+      <p class="hint">Each product's commission percentage at every tier.</p>
+      <div class="table-wrap"><table><thead><tr id="rateHead"></tr></thead><tbody id="rateBody"></tbody></table></div>
+    </div>
+  </section>
+
+</main>
+<footer class="footer"><span>Crescent HR Commission Calculator · Demo</span><span>Runs entirely offline · © 2026 Crescent HR</span></footer>
+
+<script>
+const DATA = {"fy": "FY2026", "tiers": [{"name": "Tier 1 \u2014 Base", "min": 0.0}, {"name": "Tier 2 \u2014 Silver", "min": 100000.0}, {"name": "Tier 3 \u2014 Gold", "min": 250000.0}, {"name": "Tier 4 \u2014 Platinum", "min": 500000.0}], "products": [{"name": "HCM Core Platform", "sku": "HCM-CORE", "rates": [5.0, 6.0, 7.0, 8.0]}, {"name": "Payroll Plus", "sku": "PAYROLL-PLUS", "rates": [10.0, 11.0, 12.0, 13.0]}, {"name": "Benefits Admin", "sku": "BENEFITS-ADMIN", "rates": [8.0, 9.0, 10.0, 11.0]}, {"name": "Time & Attendance", "sku": "TIME-TRACK", "rates": [6.0, 7.0, 8.0, 9.0]}], "rows": [{"date": "2026-01-08", "invoice": "INV-1001", "rep": "Jordan Avery", "product": "HCM Core Platform", "amount": 45000.0, "tier": "Tier 1 \u2014 Base", "rate": 5.0, "commission": 2250.0}, {"date": "2026-01-15", "invoice": "INV-1002", "rep": "Jordan Avery", "product": "Payroll Plus", "amount": 22500.0, "tier": "Tier 1 \u2014 Base", "rate": 10.0, "commission": 2250.0}, {"date": "2026-02-03", "invoice": "INV-1003", "rep": "Jordan Avery", "product": "HCM Core Platform", "amount": 60000.0, "tier": "Tier 1 \u2014 Base", "rate": 5.0, "commission": 3000.0}, {"date": "2026-02-20", "invoice": "INV-1004", "rep": "Morgan Lee", "product": "Benefits Admin", "amount": 18000.0, "tier": "Tier 1 \u2014 Base", "rate": 8.0, "commission": 1440.0}, {"date": "2026-03-11", "invoice": "INV-1005", "rep": "Jordan Avery", "product": "Time & Attendance", "amount": 95000.0, "tier": "Tier 2 \u2014 Silver", "rate": 7.0, "commission": 6650.0}, {"date": "2026-03-12", "invoice": "INV-1006", "rep": "Morgan Lee", "product": "HCM Core Platform", "amount": 120000.0, "tier": "Tier 1 \u2014 Base", "rate": 5.0, "commission": 6000.0}, {"date": "2026-04-02", "invoice": "INV-1007", "rep": "Morgan Lee", "product": "Payroll Plus", "amount": 140000.0, "tier": "Tier 2 \u2014 Silver", "rate": 11.0, "commission": 15400.0}, {"date": "2026-04-19", "invoice": "INV-1008", "rep": "Jordan Avery", "product": "Benefits Admin", "amount": 30000.0, "tier": "Tier 2 \u2014 Silver", "rate": 9.0, "commission": 2700.0}], "reps": [{"rep": "Morgan Lee", "total": 278000.0, "tier": "Tier 3 \u2014 Gold", "next": "Tier 4 \u2014 Platinum", "next_at": 500000.0}, {"rep": "Jordan Avery", "total": 252500.0, "tier": "Tier 3 \u2014 Gold", "next": "Tier 4 \u2014 Platinum", "next_at": 500000.0}]};
+const money = n => "$" + Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = n => Number(n||0)+"%";
+// nav
+document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",e=>{
+  e.preventDefault();
+  document.querySelectorAll(".nav-link").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+  a.classList.add("active");
+  document.getElementById(a.dataset.sec).classList.add("active");
+  window.scrollTo(0,0);
+}));
+// calculate
+document.getElementById("btnCalc").addEventListener("click",()=>{
+  document.getElementById("chip").innerHTML='<span class="filechip">📎 sample_invoices.csv · 8 rows</span>';
+  document.getElementById("results").style.display="block";
+  document.getElementById("dl").style.display="inline-block";
+  document.getElementById("sFY").textContent=DATA.fy;
+  document.getElementById("sLines").textContent=DATA.rows.length;
+  let ts=0,tc=0; const tb=document.getElementById("rowsBody"); tb.innerHTML="";
+  DATA.rows.forEach(r=>{ts+=r.amount;tc+=r.commission;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r.date}</td><td>${r.invoice}</td><td>${r.rep}</td><td>${r.product}</td>
+      <td class="num">${money(r.amount)}</td><td><span class="pill pill-tier">${r.tier}</span></td>
+      <td class="num">${pct(r.rate)}</td><td class="num">${money(r.commission)}</td>`;
+    tb.appendChild(tr);});
+  document.getElementById("sSales").textContent=money(ts);
+  document.getElementById("sComm").textContent=money(tc);
+});
+// reps
+document.getElementById("repFY").textContent="Fiscal Year · "+DATA.fy;
+const rb=document.getElementById("repBody");
+DATA.reps.forEach((r,i)=>{const to=r.next_at!=null?Math.max(0,r.next_at-r.total):null;
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>#${i+1}</td><td>${r.rep}</td><td class="num">${money(r.total)}</td>
+    <td><span class="pill pill-tier">${r.tier}</span></td><td class="muted">${r.next||"— top tier —"}</td>
+    <td class="num">${to!=null?money(to):"—"}</td>`; rb.appendChild(tr);});
+// settings tiers
+const tib=document.getElementById("tierBody");
+DATA.tiers.forEach(t=>{const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${t.name}</td><td class="num">${money(t.min)}</td>`;tib.appendChild(tr);});
+// settings rates
+const rh=document.getElementById("rateHead");
+rh.innerHTML="<th>Product</th><th>SKU</th>"+DATA.tiers.map(t=>`<th class="num">${t.name}</th>`).join("");
+const rab=document.getElementById("rateBody");
+DATA.products.forEach(p=>{const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${p.name}</td><td class="muted">${p.sku}</td>`+p.rates.map(r=>`<td class="num">${pct(r)}</td>`).join("");
+  rab.appendChild(tr);});
+</script>
+</body></html>

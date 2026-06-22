@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Calculate Commissions</h1>
+  <p>Upload a batch of invoices (CSV). Preview the commissions owed, then commit to update each rep's running annual total.</p>
+</div>
+
+<div class="card">
+  <h2>1 · Upload invoices</h2>
+  <p class="hint">Expected columns: <strong>Invoice&nbsp;Date, Sales&nbsp;Rep, Product, Amount</strong> (Invoice&nbsp;# optional). Common header names are recognized automatically.</p>
+
+  <div id="dropzone" class="dropzone">
+    <div class="dz-icon">📄</div>
+    <div class="dz-main">Drop a CSV file here, or click to browse</div>
+    <div class="dz-sub">Up to 25&nbsp;MB · processed locally, never uploaded anywhere</div>
+    <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+  </div>
+  <div id="fileChipWrap"></div>
+
+  <div class="actions">
+    <button id="btnPreview" class="btn btn-ghost" disabled>Preview (don't change totals)</button>
+    <button id="btnCommit" class="btn btn-primary" disabled>Calculate &amp; Commit to Totals</button>
+    <a id="downloadLink" class="btn btn-gold" href="/api/report.xlsx" style="display:none">⬇ Download Excel Report</a>
+  </div>
+</div>
+
+<div id="resultArea" style="display:none">
+  <div class="stats">
+    <div class="stat"><div class="label">Fiscal Year</div><div class="value" id="statFY">—</div></div>
+    <div class="stat"><div class="label">Invoice Lines</div><div class="value" id="statLines">0</div></div>
+    <div class="stat"><div class="label">Total Sales</div><div class="value" id="statSales">$0.00</div></div>
+    <div class="stat gold"><div class="label">Commission Owed</div><div class="value" id="statComm">$0.00</div></div>
+  </div>
+
+  <div id="banners"></div>
+
+  <div class="card">
+    <h2 id="resultTitle">Commission breakdown</h2>
+    <p class="hint" id="resultMode"></p>
+    <div class="table-wrap">
+      <table id="resultTable">
+        <thead>
+          <tr>
+            <th>Date</th><th>Invoice</th><th>Rep</th><th>Product</th>
+            <th class="num">Amount</th><th>Tier</th><th class="num">Rate</th>
+            <th class="num">Commission</th><th>Notes</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedFile = null;
+
+const dz = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const btnPreview = document.getElementById('btnPreview');
+const btnCommit = document.getElementById('btnCommit');
+
+dz.addEventListener('click', () => fileInput.click());
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', (e) => {
+  e.preventDefault(); dz.classList.remove('drag');
+  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) setFile(fileInput.files[0]); });
+
+function setFile(file) {
+  selectedFile = file;
+  document.getElementById('fileChipWrap').innerHTML =
+    `<span class="filechip">📎 ${file.name} · ${(file.size / 1024).toFixed(1)} KB</span>`;
+  btnPreview.disabled = false;
+  btnCommit.disabled = false;
+}
+
+async function run(commit) {
+  if (!selectedFile) return;
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('commit', commit ? 'true' : 'false');
+  btnPreview.disabled = btnCommit.disabled = true;
+  try {
+    const data = await api('/api/calculate', { method: 'POST', body: fd });
+    render(data, commit);
+    toast(commit ? 'Committed — running totals updated.' : 'Preview ready (totals unchanged).', 'ok');
+  } finally {
+    btnPreview.disabled = btnCommit.disabled = false;
+  }
+}
+btnPreview.addEventListener('click', () => run(false));
+btnCommit.addEventListener('click', () => run(true));
+
+function render(data, commit) {
+  document.getElementById('resultArea').style.display = 'block';
+  document.getElementById('statFY').textContent = data.fiscal_year || '—';
+  document.getElementById('statLines').textContent = data.rows.length;
+
+  let totalSales = 0, totalComm = 0;
+  const tbody = document.querySelector('#resultTable tbody');
+  tbody.innerHTML = '';
+  for (const r of data.rows) {
+    totalSales += r.amount; totalComm += r.commission;
+    const tr = el('tr', {},
+      el('td', {}, r.date),
+      el('td', {}, r.invoice),
+      el('td', {}, r.rep),
+      el('td', {}, r.product),
+      el('td', { class: 'num' }, fmtMoney(r.amount)),
+      el('td', {}, el('span', { class: 'pill pill-tier' }, r.tier)),
+      el('td', { class: 'num' }, fmtPct(r.rate)),
+      el('td', { class: 'num' }, fmtMoney(r.commission)),
+      el('td', { class: 'muted' }, r.note || ''),
+    );
+    tbody.appendChild(tr);
+  }
+  document.getElementById('statSales').textContent = fmtMoney(totalSales);
+  document.getElementById('statComm').textContent = fmtMoney(totalComm);
+
+  document.getElementById('resultMode').textContent = commit
+    ? 'Committed: each rep\'s fiscal-year running total has been updated.'
+    : 'Preview only: running totals were NOT changed. Click Commit to apply.';
+
+  const banners = document.getElementById('banners');
+  banners.innerHTML = '';
+  if (data.warnings && data.warnings.length) {
+    const ul = el('ul', {});
+    data.warnings.forEach((w) => ul.appendChild(el('li', {}, w)));
+    banners.appendChild(el('div', { class: 'banner banner-warn' },
+      el('strong', {}, 'Notices'), ul));
+  }
+  document.getElementById('downloadLink').style.display = 'inline-block';
+}
+</script>
+{% endblock %}
